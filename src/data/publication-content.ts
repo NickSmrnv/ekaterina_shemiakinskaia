@@ -1,4 +1,4 @@
-import type { LocalizedText } from '../language'
+import type { Language, LocalizedText } from '../language'
 import type { Accent } from './portfolio'
 
 export const publicationsFile = 'src/data/publications.json'
@@ -7,10 +7,14 @@ const accents: readonly Accent[] = [
   'blue', 'coral', 'acid', 'mint', 'lilac', 'paper', 'sky', 'peach', 'rose', 'amber',
 ]
 
+export const articleDisplayModes = ['show', 'title', 'hidden'] as const
+export type ArticleDisplay = typeof articleDisplayModes[number]
+
 export interface Article {
   id: string
   title: LocalizedText
   url: string | null
+  display?: Partial<Record<Language, ArticleDisplay>>
 }
 
 export interface Publication {
@@ -21,8 +25,18 @@ export interface Publication {
   logoShape: 'mark' | 'wordmark'
   accent: Accent
   hidden: boolean
+  hiddenInRussian?: boolean
   hiddenInEnglish?: boolean
   articles: Article[]
+}
+
+export function isPublicationVisible(publication: Publication, language: Language) {
+  const hiddenInLanguage = language === 'ru' ? publication.hiddenInRussian : publication.hiddenInEnglish
+  return !publication.hidden && !hiddenInLanguage
+}
+
+export function getArticleDisplay(article: Article, language: Language): ArticleDisplay {
+  return article.display?.[language] ?? 'show'
 }
 
 export function isArticleUrl(value: string) {
@@ -46,9 +60,15 @@ function isId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(value)
 }
 
+function isArticleDisplay(value: unknown) {
+  return value === undefined || articleDisplayModes.some((mode) => mode === value)
+}
+
 function isArticle(value: unknown): value is Article {
   return isRecord(value) && isId(value.id) && isLocalizedText(value.title) &&
-    (value.url === null || (typeof value.url === 'string' && isArticleUrl(value.url)))
+    (value.url === null || (typeof value.url === 'string' && isArticleUrl(value.url))) &&
+    (value.display === undefined || (isRecord(value.display) && !Array.isArray(value.display) &&
+      isArticleDisplay(value.display.ru) && isArticleDisplay(value.display.en)))
 }
 
 function isPublication(value: unknown): value is Publication {
@@ -59,6 +79,7 @@ function isPublication(value: unknown): value is Publication {
     (value.logoShape === 'mark' || value.logoShape === 'wordmark') &&
     accents.some((accent) => accent === value.accent) &&
     typeof value.hidden === 'boolean' &&
+    (value.hiddenInRussian === undefined || typeof value.hiddenInRussian === 'boolean') &&
     (value.hiddenInEnglish === undefined || typeof value.hiddenInEnglish === 'boolean') &&
     Array.isArray(value.articles) && value.articles.every(isArticle) && hasUniqueIds(value.articles)
 }

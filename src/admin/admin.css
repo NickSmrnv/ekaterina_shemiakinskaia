@@ -14,7 +14,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 body { margin: 0; min-width: 320px; }
-button, input, textarea { font: inherit; }
+button, input, select, textarea { font: inherit; }
 a { color: var(--primary); text-underline-offset: 3px; }
 button { cursor: pointer; }
 
@@ -185,7 +185,7 @@ button { cursor: pointer; }
   font-weight: 600;
 }
 
-.admin-field input, .admin-field textarea {
+.admin-field input, .admin-field select, .admin-field textarea {
   display: block;
   width: 100%;
   height: 44px;
@@ -200,14 +200,30 @@ button { cursor: pointer; }
 }
 
 .admin-field textarea { height: auto; min-height: 68px; resize: vertical; }
-.admin-field :is(input, textarea):focus { scroll-margin-block: 190px 24px; }
+.admin-field :is(input, select, textarea):focus { scroll-margin-block: 190px 24px; }
+
+.admin-visibility-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-visibility-fields legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-card-visibility { margin-block: 16px 18px; }
+.admin-visibility-options { display: flex; flex-wrap: wrap; gap: 0 20px; }
 
 .admin-visibility {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  margin: 8px 0 18px;
   font-size: 0.9375rem;
 }
 

@@ -1,12 +1,48 @@
 import { useEffect, useState } from 'react'
-import { isArticleUrl, type Article, type Publication } from '../data/publication-content'
-import type { LocalizedText } from '../language'
+import {
+  articleDisplayModes,
+  getArticleDisplay,
+  isArticleUrl,
+  isPublicationVisible,
+  type Article,
+  type ArticleDisplay,
+  type Publication,
+} from '../data/publication-content'
+import type { Language, LocalizedText } from '../language'
 import { deploymentUrl, loadPublications, publish, type Snapshot } from './github'
 
 interface PublicationEditorProps {
   initialSnapshot: Snapshot
   token: string
   onSignOut: () => void
+}
+
+const siteVersions = [
+  { language: 'ru', label: 'Русская версия' },
+  { language: 'en', label: 'Английская версия' },
+] as const
+
+const articleDisplayLabels: Record<ArticleDisplay, string> = {
+  show: 'Заголовок и ссылка',
+  title: 'Только заголовок',
+  hidden: 'Скрыть статью',
+}
+
+function changeCardVisibility(card: Publication, language: Language, visible: boolean): Publication {
+  const showRussian = language === 'ru' ? visible : isPublicationVisible(card, 'ru')
+  const showEnglish = language === 'en' ? visible : isPublicationVisible(card, 'en')
+
+  return {
+    ...card,
+    hidden: !showRussian && !showEnglish,
+    hiddenInRussian: !showRussian && showEnglish ? true : undefined,
+    hiddenInEnglish: !showEnglish && showRussian ? true : undefined,
+  }
+}
+
+function changeArticleDisplay(article: Article, language: Language, mode: ArticleDisplay) {
+  const display = { ...article.display, [language]: mode === 'show' ? undefined : mode }
+  return display.ru || display.en ? display : undefined
 }
 
 function move<T>(items: T[], index: number, step: -1 | 1) {
@@ -247,18 +283,27 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
             <button type="button" className="admin-button" onClick={addCard}>+ Добавить карточку</button>
           </div>
           <ol className="admin-card-list">
-            {draft.map(({ id, outlet, hidden, articles }) => (
-              <li key={id}>
-                <button type="button" className="admin-card-choice"
-                  aria-current={id === selectedId ? 'true' : undefined} onClick={() => {
-                    select(id)
-                    if (window.matchMedia('(max-width: 720px)').matches) focusField('card-heading')
-                  }}>
-                  <span>{outlet.ru.trim() || 'Новая карточка'}</span>
-                  <small>{hidden ? 'Скрыта' : `Статей · ${articles.length}`}</small>
-                </button>
-              </li>
-            ))}
+            {draft.map((card) => {
+              const { id, outlet, articles } = card
+              const showRussian = isPublicationVisible(card, 'ru')
+              const showEnglish = isPublicationVisible(card, 'en')
+              const visibilityLabel = showRussian && showEnglish ? `Статей · ${articles.length}`
+                : showRussian ? 'Только русская версия'
+                : showEnglish ? 'Только английская версия' : 'Скрыта'
+
+              return (
+                <li key={id}>
+                  <button type="button" className="admin-card-choice"
+                    aria-current={id === selectedId ? 'true' : undefined} onClick={() => {
+                      select(id)
+                      if (window.matchMedia('(max-width: 720px)').matches) focusField('card-heading')
+                    }}>
+                    <span>{outlet.ru.trim() || 'Новая карточка'}</span>
+                    <small>{visibilityLabel}</small>
+                  </button>
+                </li>
+              )
+            })}
           </ol>
           {draft.length === 0 && <p className="admin-note">Карточек пока нет.</p>}
         </section>
@@ -273,11 +318,21 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
 
             <TextFields id={`${selected.id}-name`} label="Название" value={selected.outlet}
               onChange={(outlet) => updateCard((card) => ({ ...card, outlet }))} />
-            <label className="admin-visibility">
-              <input type="checkbox" checked={!selected.hidden}
-                onChange={(event) => updateCard((card) => ({ ...card, hidden: !event.target.checked }))} />
-              Показывать карточку на сайте
-            </label>
+            <fieldset className="admin-visibility-fields admin-card-visibility">
+              <legend>Показывать карточку на сайте</legend>
+              <div className="admin-visibility-options">
+                {siteVersions.map(({ language, label }) => (
+                  <label key={language} className="admin-visibility">
+                    <input type="checkbox" checked={isPublicationVisible(selected, language)}
+                      onChange={(event) => {
+                        const { checked } = event.target
+                        updateCard((card) => changeCardVisibility(card, language, checked))
+                      }} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             <div className="admin-articles">
               <div className="admin-section-heading">
@@ -309,6 +364,24 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
                           <input id={`${article.id}-url`} type="url" inputMode="url" placeholder="https://"
                             value={article.url ?? ''} onChange={(event) => updateArticle(article.id, { url: event.target.value })} />
                         </label>
+                        <fieldset className="admin-visibility-fields">
+                          <legend>Показ статьи на сайте</legend>
+                          <div className="admin-fields">
+                            {siteVersions.map(({ language, label }) => (
+                              <label key={language} className="admin-field">
+                                {label}
+                                <select value={getArticleDisplay(article, language)}
+                                  onChange={(event) => updateArticle(article.id, {
+                                    display: changeArticleDisplay(article, language, event.target.value as ArticleDisplay),
+                                  })}>
+                                  {articleDisplayModes.map((mode) => (
+                                    <option key={mode} value={mode}>{articleDisplayLabels[mode]}</option>
+                                  ))}
+                                </select>
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
                         <div className="admin-actions">
                           {article.url && <button type="button" className="admin-button"
                             onClick={() => {

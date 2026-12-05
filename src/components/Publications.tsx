@@ -9,13 +9,29 @@ import {
   useSpring,
 } from 'framer-motion'
 import publicationContent from '../data/publications.json'
-import type { Publication } from '../data/publication-content'
+import { getArticleDisplay, isPublicationVisible, type Publication } from '../data/publication-content'
 import { messages } from '../data/interface'
-import type { LanguageProps } from '../language'
+import type { Language, LanguageProps } from '../language'
 import { ArrowUpRight } from './icons'
 import { SectionHeading } from './SectionHeading'
 
 const publications = publicationContent as Publication[]
+const publicationsByLanguage = {
+  ru: getVisiblePublications('ru'),
+  en: getVisiblePublications('en'),
+}
+
+function getVisiblePublications(language: Language): Publication[] {
+  return publications.filter((publication) => isPublicationVisible(publication, language))
+    .map((publication) => ({
+      ...publication,
+      articles: publication.articles.flatMap((article) => {
+        const display = getArticleDisplay(article, language)
+        if (display === 'hidden') return []
+        return [display === 'title' ? { ...article, url: null } : article]
+      }),
+    }))
+}
 
 function getPublicationSize(articleCount: number) {
   if (articleCount >= 10) return 'large'
@@ -170,7 +186,7 @@ function PublicationCard({
           </motion.h3>
         </motion.div>
 
-        <AnimatePresence initial={false} mode="popLayout">
+        {item.articles.length > 0 && <AnimatePresence initial={false} mode="popLayout">
           {expanded && (
             <motion.div
               id={panelId}
@@ -211,7 +227,7 @@ function PublicationCard({
               </ol>
             </motion.div>
           )}
-        </AnimatePresence>
+        </AnimatePresence>}
       </motion.article>
     </motion.div>
   )
@@ -219,15 +235,15 @@ function PublicationCard({
 
 export function Publications({ language }: LanguageProps) {
   const copy = messages[language].publications
-  const visiblePublications = publications.filter((publication) =>
-    !publication.hidden && (language === 'ru' || !publication.hiddenInEnglish),
-  )
+  const visiblePublications = publicationsByLanguage[language]
   const reduceMotion = useReducedMotion()
   const activePublicationRef = useRef<string | null>(null)
   const collapseTargetRef = useRef<string | null>(null)
   const scrollAnimationRef = useRef<ReturnType<typeof animate> | null>(null)
   const [activePublicationId, setActivePublicationId] = useState<string | null>(null)
-  const hasVisibleActivePublication = visiblePublications.some(({ id }) => id === activePublicationId)
+  const visibleActiveId = visiblePublications.find(
+    ({ id, articles }) => id === activePublicationId && articles.length > 0,
+  )?.id
 
   const stopScroll = useCallback(() => {
     scrollAnimationRef.current?.stop()
@@ -314,8 +330,8 @@ export function Publications({ language }: LanguageProps) {
                   item={publication}
                   index={index}
                   language={language}
-                  expanded={activePublicationId === publication.id}
-                  subdued={hasVisibleActivePublication && activePublicationId !== publication.id}
+                  expanded={visibleActiveId === publication.id}
+                  subdued={Boolean(visibleActiveId && visibleActiveId !== publication.id)}
                   onToggle={handleToggle}
                   onScrollToCard={handleScrollToCard}
                 />
