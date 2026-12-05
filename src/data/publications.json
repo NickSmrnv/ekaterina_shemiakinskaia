@@ -632,41 +632,5 @@
       }
     ],
     "hidden": false
-  },
-  {
-    "id": "publication-5ae244e4-8783-46af-8fb1-56872da35641",
-    "outlet": {
-      "ru": "Тест",
-      "en": "Test"
-    },
-    "shortName": "",
-    "logoSrc": null,
-    "logoShape": "mark",
-    "accent": "paper",
-    "hidden": false,
-    "articles": [
-      {
-        "id": "article-8eecdc30-8ac1-4be9-9833-343e24bf16f5",
-        "title": {
-          "ru": "Тест",
-          "en": "Test"
-        },
-        "url": "http://vk.ru",
-        "display": {
-          "en": "title"
-        }
-      },
-      {
-        "id": "article-1ed202e6-53cb-43cf-bbb9-319d13ace1b4",
-        "title": {
-          "ru": "Тест 2",
-          "en": "Test 2"
-        },
-        "url": "https://youtube.com",
-        "display": {
-          "ru": "hidden"
-        }
-      }
-    ]
   }
 ]
