@@ -125,6 +125,22 @@ export const publications: Publication[] = [
     accent: 'rose',
     articles: [
       {
+        title: 'Цикл как инструмент продуктивности: когда забота о себе становится работой',
+        url: 'https://t.me/femtechforce/3860',
+      },
+      {
+        title: 'Какие фемтех-продукты попали в список инноваций TIME',
+        url: 'https://t.me/femtechforce/3809',
+      },
+      {
+        title: 'Для чего женскому организму жировая ткань',
+        url: 'https://t.me/femtechforce/3761',
+      },
+      {
+        title: 'Алопеция у женщин: как наука ищет решение',
+        url: 'https://t.me/femtechforce/3675',
+      },
+      {
         title: 'Как отказ от экспериментов на животных может навредить здоровью женщин',
         url: 'https://t.me/femtechforce/3643',
       },
