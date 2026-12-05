@@ -160,6 +160,7 @@ button { cursor: pointer; }
 }
 
 .admin-cards, .admin-detail { padding: clamp(14px, 2.4vw, 24px); }
+.admin-cards { container: admin-cards / inline-size; }
 
 .admin-section-heading {
   display: flex;
@@ -177,6 +178,24 @@ button { cursor: pointer; }
 
 .admin-section-heading h2 { font-size: 1.25rem; }
 .admin-section-heading h3 { font-size: 1.05rem; }
+.admin-cards h2 { white-space: nowrap; }
+
+.admin-add-card {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.admin-add-card-icon { font-size: 1.125rem; line-height: 1; }
+
+@container admin-cards (max-width: 280px) {
+  .admin-add-card { width: 40px; padding-inline: 0; }
+  .admin-add-card-label { display: none; }
+}
+
 .admin-card-list, .admin-article-list { margin: 0; padding: 0; list-style: none; }
 .admin-card-list { display: grid; gap: 4px; }
 
@@ -200,10 +219,42 @@ button { cursor: pointer; }
 .admin-card-choice[aria-current='true'] { border-color: #b7c8f2; background: #eef2ff; }
 .admin-card-choice small, .admin-field small { color: var(--muted); font-size: 0.75rem; font-weight: 400; }
 
+.admin-card-choice-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-card-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid #b7c8f2;
+  border-radius: 6px;
+  color: var(--primary);
+  background: #f2f5ff;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.admin-card-tag--hidden {
+  border-color: var(--border);
+  color: var(--muted);
+  background: #eeeee7;
+}
+
 .admin-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 6px 12px;
+}
+
+.admin-fields > .admin-field {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: start;
 }
 
 .admin-field {
@@ -228,6 +279,8 @@ button { cursor: pointer; }
 }
 
 .admin-field textarea { height: auto; min-height: 68px; resize: vertical; }
+.admin-fields > .admin-field > :is(input, textarea),
+.admin-fields .admin-picker-trigger { margin-top: 0; }
 .admin-field :is(input, textarea, .admin-picker-trigger):focus { scroll-margin-block: 190px 24px; }
 
 .admin-picker-trigger {
@@ -361,6 +414,7 @@ button { cursor: pointer; }
 
 @media (max-width: 480px) {
   .admin-fields { grid-template-columns: minmax(0, 1fr); }
+  .admin-fields > .admin-field + .admin-field { margin-top: 6px; }
   .admin-article-heading, .admin-article-toggle { gap: 8px; }
   .admin-article-toggle { padding-inline: 10px; }
   .admin-article-form:not([hidden]) { padding-inline: 10px; }

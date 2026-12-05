@@ -79,12 +79,12 @@ function TextFields({ id, label, value, multiline, onChange }: {
   return (
     <div className="admin-fields">
       <label className="admin-field">
-        {label} на русском
+        <span>{label} на русском</span>
         <Field id={id} rows={multiline ? 2 : undefined} lang="ru" value={value.ru}
           onChange={(event) => onChange({ ...value, ru: event.target.value })} />
       </label>
       <label className="admin-field">
-        {label} на английском <small>необязательно</small>
+        <span>{label} на английском <small>необязательно</small></span>
         <Field rows={multiline ? 2 : undefined} lang="en" value={value.en} placeholder="Как в русской версии"
           onChange={(event) => onChange({ ...value, en: event.target.value })} />
       </label>
@@ -297,16 +297,18 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
         <section className="admin-surface admin-cards" aria-labelledby="cards-heading">
           <div className="admin-section-heading">
             <h2 id="cards-heading">Карточки</h2>
-            <button id="add-card" type="button" className="admin-button" onClick={addCard}>+ Добавить карточку</button>
+            <button id="add-card" type="button" className="admin-button admin-add-card"
+              aria-label="Добавить карточку" title="Добавить карточку" onClick={addCard}>
+              <span className="admin-add-card-icon" aria-hidden="true">+</span>
+              <span className="admin-add-card-label">Добавить карточку</span>
+            </button>
           </div>
           <ol className="admin-card-list">
             {draft.map((card) => {
               const { id, outlet, articles } = card
               const showRussian = isPublicationVisible(card, 'ru')
               const showEnglish = isPublicationVisible(card, 'en')
-              const visibilityLabel = showRussian && showEnglish ? `Статей · ${articles.length}`
-                : showRussian ? 'Только русская версия'
-                : showEnglish ? 'Только английская версия' : 'Скрыта'
+              const languageTag = showRussian === showEnglish ? null : showRussian ? 'RU' : 'EN'
 
               return (
                 <li key={id}>
@@ -315,8 +317,16 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
                       select(id)
                       if (window.matchMedia('(max-width: 720px)').matches) focusField('card-heading')
                     }}>
-                    <span>{outlet.ru.trim() || 'Новая карточка'}</span>
-                    <small>{visibilityLabel}</small>
+                    <span className="admin-card-choice-title">
+                      <span>{outlet.ru.trim() || 'Новая карточка'}</span>
+                      {languageTag && (
+                        <abbr className="admin-card-tag" title={showRussian ? 'Только русская версия' : 'Только английская версия'}>
+                          {languageTag}
+                        </abbr>
+                      )}
+                      {!showRussian && !showEnglish && <span className="admin-card-tag admin-card-tag--hidden">Скрыта</span>}
+                    </span>
+                    <small>Статей · {articles.length}</small>
                   </button>
                 </li>
               )
