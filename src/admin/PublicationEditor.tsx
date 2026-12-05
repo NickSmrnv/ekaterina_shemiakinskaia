@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import {
-  articleDisplayModes,
   getArticleDisplay,
   isArticleUrl,
   isPublicationVisible,
@@ -9,6 +8,8 @@ import {
   type Publication,
 } from '../data/publication-content'
 import type { Language, LocalizedText } from '../language'
+import { ArticleDisplayControl } from './ArticleDisplayControl'
+import { DeleteConfirmation } from './DeleteConfirmation'
 import { deploymentUrl, loadPublications, publish, type Snapshot } from './github'
 
 interface PublicationEditorProps {
@@ -22,11 +23,7 @@ const siteVersions = [
   { language: 'en', label: 'Английская версия' },
 ] as const
 
-const articleDisplayLabels: Record<ArticleDisplay, string> = {
-  show: 'Заголовок и ссылка',
-  title: 'Только заголовок',
-  hidden: 'Скрыть статью',
-}
+type Deletion = { kind: 'card' | 'article'; id: string; name: string }
 
 function changeCardVisibility(card: Publication, language: Language, visible: boolean): Publication {
   const showRussian = language === 'ru' ? visible : isPublicationVisible(card, 'ru')
@@ -139,6 +136,7 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
   const [draft, setDraft] = useState(initialSnapshot.publications)
   const [selectedId, setSelectedId] = useState<string | undefined>(draft[0]?.id)
   const [openArticleId, setOpenArticleId] = useState<string>()
+  const [deletion, setDeletion] = useState<Deletion>()
   const [operation, setOperation] = useState<'publishing' | 'loading'>()
   const [status, setStatus] = useState<'published' | 'loaded'>()
   const [error, setError] = useState('')
@@ -201,6 +199,25 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
     updateArticles((articles) => [...articles, { id, title: { ru: '', en: '' }, url: null }])
     setOpenArticleId(id)
     focusField(`${id}-title`)
+  }
+
+  function confirmDeletion() {
+    if (!deletion || !selected) return
+    setDeletion(undefined)
+
+    if (deletion.kind === 'card') {
+      const next = draft[selectedIndex + 1] ?? draft[selectedIndex - 1]
+      edit((cards) => cards.filter(({ id }) => id !== deletion.id))
+      select(next?.id)
+      focusField(next ? 'card-heading' : 'add-card')
+      return
+    }
+
+    const articleIndex = selected.articles.findIndex(({ id }) => id === deletion.id)
+    const next = selected.articles[articleIndex + 1] ?? selected.articles[articleIndex - 1]
+    updateArticles((articles) => articles.filter(({ id }) => id !== deletion.id))
+    setOpenArticleId(undefined)
+    focusField(next ? `${next.id}-edit` : 'add-article')
   }
 
   async function handlePublish() {
@@ -280,7 +297,7 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
         <section className="admin-surface admin-cards" aria-labelledby="cards-heading">
           <div className="admin-section-heading">
             <h2 id="cards-heading">Карточки</h2>
-            <button type="button" className="admin-button" onClick={addCard}>+ Добавить карточку</button>
+            <button id="add-card" type="button" className="admin-button" onClick={addCard}>+ Добавить карточку</button>
           </div>
           <ol className="admin-card-list">
             {draft.map((card) => {
@@ -318,26 +335,33 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
 
             <TextFields id={`${selected.id}-name`} label="Название" value={selected.outlet}
               onChange={(outlet) => updateCard((card) => ({ ...card, outlet }))} />
-            <fieldset className="admin-visibility-fields admin-card-visibility">
-              <legend>Показывать карточку на сайте</legend>
-              <div className="admin-visibility-options">
-                {siteVersions.map(({ language, label }) => (
-                  <label key={language} className="admin-visibility">
-                    <input type="checkbox" checked={isPublicationVisible(selected, language)}
-                      onChange={(event) => {
-                        const { checked } = event.target
-                        updateCard((card) => changeCardVisibility(card, language, checked))
-                      }} />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <div className="admin-card-settings">
+              <fieldset className="admin-visibility-fields">
+                <legend>Показывать карточку на сайте</legend>
+                <div className="admin-visibility-options">
+                  {siteVersions.map(({ language, label }) => (
+                    <label key={language} className="admin-visibility">
+                      <input type="checkbox" checked={isPublicationVisible(selected, language)}
+                        onChange={(event) => {
+                          const { checked } = event.target
+                          updateCard((card) => changeCardVisibility(card, language, checked))
+                        }} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <button type="button" className="admin-button admin-button--danger"
+                onClick={(event) => {
+                  event.currentTarget.focus()
+                  setDeletion({ kind: 'card', id: selected.id, name: selected.outlet.ru.trim() || 'Новая карточка' })
+                }}>Удалить карточку</button>
+            </div>
 
             <div className="admin-articles">
               <div className="admin-section-heading">
                 <h3>Статьи</h3>
-                <button type="button" className="admin-button" onClick={addArticle}>+ Добавить статью</button>
+                <button id="add-article" type="button" className="admin-button" onClick={addArticle}>+ Добавить статью</button>
               </div>
               {selected.articles.length === 0 && <p className="admin-note">В карточке пока нет статей.</p>}
               <ol className="admin-article-list">
@@ -347,7 +371,8 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
                   return (
                     <li key={article.id} className="admin-article">
                       <div className="admin-article-heading">
-                        <button type="button" className="admin-article-toggle" aria-expanded={open} aria-controls={panelId}
+                        <button id={`${article.id}-edit`} type="button" className="admin-article-toggle"
+                          aria-expanded={open} aria-controls={panelId}
                           onClick={() => setOpenArticleId(open ? undefined : article.id)}>
                           <span className="admin-article-position" aria-hidden="true">{index + 1}</span>
                           <span>{article.title.ru.trim() || 'Новая статья'}</span>
@@ -367,18 +392,12 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
                         <fieldset className="admin-visibility-fields">
                           <legend>Показ статьи на сайте</legend>
                           <div className="admin-fields">
-                            {siteVersions.map(({ language, label }) => (
-                              <label key={language} className="admin-field">
-                                {label}
-                                <select value={getArticleDisplay(article, language)}
-                                  onChange={(event) => updateArticle(article.id, {
-                                    display: changeArticleDisplay(article, language, event.target.value as ArticleDisplay),
-                                  })}>
-                                  {articleDisplayModes.map((mode) => (
-                                    <option key={mode} value={mode}>{articleDisplayLabels[mode]}</option>
-                                  ))}
-                                </select>
-                              </label>
+                            {open && siteVersions.map(({ language, label }) => (
+                              <ArticleDisplayControl key={language} label={label}
+                                value={getArticleDisplay(article, language)}
+                                onChange={(mode) => updateArticle(article.id, {
+                                  display: changeArticleDisplay(article, language, mode),
+                                })} />
                             ))}
                           </div>
                         </fieldset>
@@ -389,9 +408,9 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
                               focusField(`${article.id}-url`)
                             }}>Убрать ссылку</button>}
                           <button type="button" className="admin-button admin-button--danger"
-                            onClick={() => {
-                              updateArticles((items) => items.filter(({ id }) => id !== article.id))
-                              setOpenArticleId(undefined)
+                            onClick={(event) => {
+                              event.currentTarget.focus()
+                              setDeletion({ kind: 'article', id: article.id, name: article.title.ru.trim() || 'Новая статья' })
                             }}>Удалить статью</button>
                         </div>
                       </div>
@@ -403,6 +422,8 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
           </section>
         )}
       </fieldset>
+      {deletion && <DeleteConfirmation kind={deletion.kind} name={deletion.name}
+        onCancel={() => setDeletion(undefined)} onConfirm={confirmDeletion} />}
     </div>
   )
 }
