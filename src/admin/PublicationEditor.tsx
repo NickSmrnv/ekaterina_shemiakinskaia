@@ -10,7 +10,7 @@ import {
 import type { Language, LocalizedText } from '../language'
 import { ArticleDisplayControl } from './ArticleDisplayControl'
 import { CardAppearance } from './CardAppearance'
-import { DeleteConfirmation } from './DeleteConfirmation'
+import { ConfirmationDialog } from './ConfirmationDialog'
 import { deploymentUrl, publish, type Snapshot } from './github'
 import { preparePublicationLogo } from './publication-logo'
 
@@ -25,7 +25,7 @@ const siteVersions = [
   { language: 'en', label: 'Английская версия' },
 ] as const
 
-type Deletion = { kind: 'card' | 'article'; id: string; name: string }
+type PendingConfirmation = { kind: 'publish' } | { kind: 'card' | 'article'; id: string; name: string }
 
 function changeCardVisibility(card: Publication, language: Language, visible: boolean): Publication {
   const showRussian = language === 'ru' ? visible : isPublicationVisible(card, 'ru')
@@ -148,7 +148,7 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
   const [draft, setDraft] = useState(initialSnapshot.publications)
   const [selectedId, setSelectedId] = useState<string | undefined>(draft[0]?.id)
   const [openArticleId, setOpenArticleId] = useState<string>()
-  const [deletion, setDeletion] = useState<Deletion>()
+  const [confirmation, setConfirmation] = useState<PendingConfirmation>()
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState(false)
   const [pendingLogoId, setPendingLogoId] = useState<string>()
@@ -158,6 +158,8 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
   const selectedIndex = draft.findIndex(({ id }) => id === selectedId)
   const selected = draft[selectedIndex]
   const savedArticles = latest.publications.find(({ id }) => id === selectedId)?.articles
+  const deletion = confirmation?.kind === 'publish' ? undefined : confirmation
+  const deleteLabel = deletion?.kind === 'card' ? 'Удалить карточку' : 'Удалить статью'
 
   useEffect(() => {
     if (!dirty) return
@@ -234,7 +236,7 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
 
   function confirmDeletion() {
     if (!deletion || !selected) return
-    setDeletion(undefined)
+    setConfirmation(undefined)
 
     if (deletion.kind === 'card') {
       const next = draft[selectedIndex + 1] ?? draft[selectedIndex - 1]
@@ -251,7 +253,7 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
     focusField(next ? `${next.id}-edit` : 'add-article')
   }
 
-  async function handlePublish() {
+  function requestPublish() {
     if (publishing || pendingLogoId || !dirty) return
     const invalid = findInvalidField(draft, latest.publications)
     if (invalid) {
@@ -261,6 +263,14 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
       focusField(invalid.fieldId)
       return
     }
+
+    setError('')
+    setConfirmation({ kind: 'publish' })
+  }
+
+  async function confirmPublish() {
+    setConfirmation(undefined)
+    if (publishing || pendingLogoId || !dirty) return
 
     setPublishing(true)
     setError('')
@@ -296,7 +306,10 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
             if (allowDiscard()) onSignOut()
           }}>Выйти</button>
           <button type="button" className="admin-button admin-button--primary"
-            disabled={!dirty || publishing || Boolean(pendingLogoId)} onClick={handlePublish}>
+            disabled={!dirty || publishing || Boolean(pendingLogoId)} onClick={(event) => {
+              event.currentTarget.focus()
+              requestPublish()
+            }}>
             {publishing ? 'Сохранение…' : 'Опубликовать'}
           </button>
         </div>
@@ -380,7 +393,7 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
               <button type="button" className="admin-button admin-button--danger"
                 onClick={(event) => {
                   event.currentTarget.focus()
-                  setDeletion({ kind: 'card', id: selected.id, name: selected.outlet.ru.trim() || 'Новая карточка' })
+                  setConfirmation({ kind: 'card', id: selected.id, name: selected.outlet.ru.trim() || 'Новая карточка' })
                 }}>Удалить карточку</button>
             </div>
 
@@ -445,7 +458,7 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
                               <button type="button" className="admin-button admin-button--danger"
                                 onClick={(event) => {
                                   event.currentTarget.focus()
-                                  setDeletion({ kind: 'article', id: article.id, name: article.title.ru.trim() || 'Новая статья' })
+                                  setConfirmation({ kind: 'article', id: article.id, name: article.title.ru.trim() || 'Новая статья' })
                                 }}>Удалить статью</button>
                             </div>
                           </div>
@@ -459,8 +472,21 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
           </section>
         )}
       </fieldset>
-      {deletion && <DeleteConfirmation kind={deletion.kind} name={deletion.name}
-        onCancel={() => setDeletion(undefined)} onConfirm={confirmDeletion} />}
+      {confirmation?.kind === 'publish' && (
+        <ConfirmationDialog title="Опубликовать изменения?" confirmLabel="Опубликовать"
+          onCancel={() => setConfirmation(undefined)} onConfirm={confirmPublish}>
+          <p>Изменения сохранятся в GitHub и появятся на сайте после завершения деплоя.</p>
+        </ConfirmationDialog>
+      )}
+      {deletion && (
+        <ConfirmationDialog title={`${deleteLabel}?`} confirmLabel={deleteLabel} destructive
+          onCancel={() => setConfirmation(undefined)} onConfirm={confirmDeletion}>
+          <p>«{deletion.name}»</p>
+          <p>{deletion.kind === 'card'
+            ? 'Карточка и все её статьи исчезнут с сайта после публикации изменений.'
+            : 'Статья исчезнет с сайта после публикации изменений.'}</p>
+        </ConfirmationDialog>
+      )}
     </div>
   )
 }

@@ -120,7 +120,7 @@ button { cursor: pointer; }
   line-height: 1;
 }
 
-.admin-delete-dialog {
+.admin-confirmation-dialog {
   width: min(460px, 100% - 32px);
   max-height: calc(100dvh - 32px);
   padding: clamp(18px, 5vw, 26px);
@@ -133,11 +133,11 @@ button { cursor: pointer; }
   overflow-wrap: anywhere;
 }
 
-.admin-delete-dialog::backdrop { background: #1c211f66; }
-.admin-delete-dialog h2 { margin: 0; font-size: 1.25rem; }
-.admin-delete-dialog p { margin: 12px 0; }
-.admin-delete-dialog p + p { color: var(--muted); font-size: 0.875rem; }
-.admin-delete-actions { justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.admin-confirmation-dialog::backdrop { background: #1c211f66; }
+.admin-confirmation-dialog h2 { margin: 0; font-size: 1.25rem; }
+.admin-confirmation-dialog p { margin: 12px 0; }
+.admin-confirmation-dialog p + p { color: var(--muted); font-size: 0.875rem; }
+.admin-confirmation-actions { justify-content: flex-end; gap: 10px; margin-top: 20px; }
 
 .admin-actions, .admin-order {
   display: flex;
