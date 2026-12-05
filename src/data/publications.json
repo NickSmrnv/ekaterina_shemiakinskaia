@@ -632,27 +632,5 @@
       }
     ],
     "hidden": false
-  },
-  {
-    "id": "publication-ab126552-eb85-4bf3-962d-e7d0bf6c8f07",
-    "outlet": {
-      "ru": "хы",
-      "en": ""
-    },
-    "shortName": "",
-    "logoSrc": null,
-    "logoShape": "mark",
-    "accent": "rose",
-    "hidden": false,
-    "articles": [
-      {
-        "id": "article-486be980-d32e-4a37-819a-156075dff1e4",
-        "title": {
-          "ru": "мяу",
-          "en": ""
-        },
-        "url": null
-      }
-    ]
   }
 ]
