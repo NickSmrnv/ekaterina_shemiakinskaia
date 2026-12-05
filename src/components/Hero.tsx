@@ -80,6 +80,7 @@ export function Hero({ language }: LanguageProps) {
           id="hero-title"
           className="hero__title"
           aria-label={name}
+          tabIndex={-1}
           style={{ y: titleY, x: titleX }}
         >
           {nameLines.map((line, lineIndex) => (

@@ -1,5 +1,6 @@
 import { LazyMotion, domAnimation } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { BackToTop } from './components/BackToTop'
 import { Conference } from './components/Conference'
 import { Contact } from './components/Contact'
 import { Education } from './components/Education'
@@ -54,6 +55,7 @@ export default function App() {
         <Contact language={language} />
       </main>
       <Footer language={language} />
+      <BackToTop language={language} />
     </LazyMotion>
   )
 }
