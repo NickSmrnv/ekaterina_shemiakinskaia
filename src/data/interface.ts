@@ -3,7 +3,7 @@ export const messages = {
     description: 'Портфолио Екатерины Шемякинской — научного журналиста и коммуникатора. Тексты о науке, образовании, FemTech, IT, технологиях и здоровье.',
     skip: 'Перейти к содержимому',
     navigation: 'Основная навигация',
-    language: 'Язык сайта',
+    menu: 'Меню',
     getInTouch: 'Связаться',
     backToTop: 'Наверх',
     publications: {
@@ -51,7 +51,7 @@ export const messages = {
     description: 'The portfolio of science journalist and communicator Ekaterina Shemiakinskaia, featuring work on science, education, femtech, IT, technology, and health.',
     skip: 'Skip to content',
     navigation: 'Main navigation',
-    language: 'Site language',
+    menu: 'Menu',
     getInTouch: 'Contact',
     backToTop: 'Back to top',
     publications: {
