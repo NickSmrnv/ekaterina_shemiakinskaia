@@ -1,7 +1,7 @@
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { hero } from '../data/portfolio'
-import type { LanguageProps } from '../language'
+import type { Language, LanguageProps } from '../language'
 
 function ScientificField({ progress }: { progress: ReturnType<typeof useScroll>['scrollYProgress'] }) {
   const reduceMotion = useReducedMotion()
@@ -36,8 +36,15 @@ function ScientificField({ progress }: { progress: ReturnType<typeof useScroll>[
 export function Hero({ language }: LanguageProps) {
   const ref = useRef<HTMLElement>(null)
   const reduceMotion = useReducedMotion()
+  const [introLanguage, setIntroLanguage] = useState<Language | null>(language)
   const nameLines = hero.nameLines[language]
   const name = nameLines.join(' ')
+  const animateTitle = !reduceMotion && introLanguage === language
+
+  if (introLanguage !== null && introLanguage !== language) {
+    setIntroLanguage(null)
+  }
+
   const { scrollY } = useScroll()
   const heroProgress = useTransform(scrollY, (value) => {
     const heroHeight = ref.current?.offsetHeight ?? 1
@@ -76,12 +83,12 @@ export function Hero({ language }: LanguageProps) {
           style={{ y: titleY, x: titleX }}
         >
           {nameLines.map((line, lineIndex) => (
-            <span className="hero__title-line" key={lineIndex} aria-hidden="true">
+            <span className="hero__title-line" key={line} aria-hidden="true">
               {line.split('').map((letter, letterIndex) => (
                 <motion.span
                   className="hero__letter"
                   key={letterIndex}
-                  initial={reduceMotion ? false : { y: '112%', rotate: lineIndex ? 2 : -2 }}
+                  initial={animateTitle ? { y: '112%', rotate: lineIndex ? 2 : -2 } : false}
                   animate={{ y: 0, rotate: 0 }}
                   transition={{
                     duration: 0.92,

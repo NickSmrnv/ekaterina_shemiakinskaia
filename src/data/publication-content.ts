@@ -19,9 +19,9 @@ export interface Publication {
   shortName: string
   logoSrc: string | null
   logoShape: 'mark' | 'wordmark'
-  size: 'wide' | 'compact'
   accent: Accent
   hidden: boolean
+  hiddenInEnglish?: boolean
   articles: Article[]
 }
 
@@ -57,9 +57,9 @@ function isPublication(value: unknown): value is Publication {
     (value.logoSrc === null ||
       (typeof value.logoSrc === 'string' && /^media-logos\/[\w.-]+\.(?:svg|png|jpe?g|webp)$/i.test(value.logoSrc))) &&
     (value.logoShape === 'mark' || value.logoShape === 'wordmark') &&
-    (value.size === 'wide' || value.size === 'compact') &&
     accents.some((accent) => accent === value.accent) &&
     typeof value.hidden === 'boolean' &&
+    (value.hiddenInEnglish === undefined || typeof value.hiddenInEnglish === 'boolean') &&
     Array.isArray(value.articles) && value.articles.every(isArticle) && hasUniqueIds(value.articles)
 }
 

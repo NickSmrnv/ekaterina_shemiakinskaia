@@ -8,7 +8,6 @@
     "shortName": "FW",
     "logoSrc": "media-logos/forbes.svg",
     "logoShape": "mark",
-    "size": "wide",
     "accent": "sky",
     "articles": [
       {
@@ -39,7 +38,6 @@
     "shortName": "ТХ",
     "logoSrc": "media-logos/techno.jpg",
     "logoShape": "mark",
-    "size": "compact",
     "accent": "acid",
     "articles": [
       {
@@ -94,7 +92,6 @@
     "shortName": "FF",
     "logoSrc": "media-logos/femtech-force.jpg",
     "logoShape": "mark",
-    "size": "compact",
     "accent": "rose",
     "articles": [
       {
@@ -269,7 +266,6 @@
     "shortName": "HT",
     "logoSrc": "media-logos/hi-tech-mail.svg",
     "logoShape": "wordmark",
-    "size": "wide",
     "accent": "lilac",
     "articles": [
       {
@@ -516,8 +512,8 @@
     "shortName": "Х+",
     "logoSrc": "media-logos/hightech-plus.png",
     "logoShape": "wordmark",
-    "size": "wide",
     "accent": "coral",
+    "hiddenInEnglish": true,
     "articles": [
       {
         "id": "hightech-plus-1",
@@ -534,12 +530,11 @@
     "id": "knife",
     "outlet": {
       "ru": "Нож",
-      "en": "Nozh"
+      "en": "Knife"
     },
     "shortName": "НЖ",
     "logoSrc": "media-logos/knife.png",
     "logoShape": "mark",
-    "size": "compact",
     "accent": "peach",
     "articles": [
       {
@@ -557,12 +552,11 @@
     "id": "paperpaper",
     "outlet": {
       "ru": "Бумага",
-      "en": "Bumaga"
+      "en": "Paper"
     },
     "shortName": "БМ",
     "logoSrc": "media-logos/paperpaper.svg",
     "logoShape": "wordmark",
-    "size": "compact",
     "accent": "mint",
     "articles": [
       {
@@ -593,8 +587,8 @@
     "shortName": "TNF",
     "logoSrc": "media-logos/tnf.png",
     "logoShape": "mark",
-    "size": "wide",
     "accent": "amber",
+    "hiddenInEnglish": true,
     "articles": [
       {
         "id": "tnf-1",

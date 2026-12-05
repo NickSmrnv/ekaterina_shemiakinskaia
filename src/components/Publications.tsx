@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import {
+  animate,
   AnimatePresence,
   LayoutGroup,
   motion,
@@ -16,13 +17,19 @@ import { SectionHeading } from './SectionHeading'
 
 const publications = publicationContent as Publication[]
 
+function getPublicationSize(articleCount: number) {
+  if (articleCount >= 10) return 'large'
+  if (articleCount >= 3) return 'medium'
+  return 'small'
+}
+
 interface PublicationCardProps extends LanguageProps {
   item: Publication
   index: number
   expanded: boolean
   subdued: boolean
   onToggle: (id: string) => void
-  onCollapseComplete: (id: string, node: HTMLDivElement | null) => void
+  onScrollToCard: (id: string, node: HTMLDivElement, expanded: boolean) => void
 }
 
 function PublicationCard({
@@ -32,7 +39,7 @@ function PublicationCard({
   expanded,
   subdued,
   onToggle,
-  onCollapseComplete,
+  onScrollToCard,
 }: PublicationCardProps) {
   const copy = messages[language].publications
   const outlet = item.outlet[language] || item.outlet.ru
@@ -42,7 +49,6 @@ function PublicationCard({
   const slotRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const previousExpandedRef = useRef(expanded)
-  const collapsePendingRef = useRef(false)
   const rawRotateX = useMotionValue(0)
   const rawRotateY = useMotionValue(0)
   const rotateX = useSpring(rawRotateX, { stiffness: 190, damping: 24 })
@@ -56,16 +62,18 @@ function PublicationCard({
     rawRotateY.set(0)
   }, [rawRotateX, rawRotateY])
 
-  const scrollToCardStart = useCallback(() => {
-    const top = (slotRef.current?.getBoundingClientRect().top ?? 0) + window.scrollY
-    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' })
-  }, [reduceMotion])
-
   useEffect(() => {
-    if (!expanded) return
+    const wasExpanded = previousExpandedRef.current
+    previousExpandedRef.current = expanded
 
-    resetTilt()
-    const scrollFrame = window.requestAnimationFrame(scrollToCardStart)
+    if (!expanded && !wasExpanded) return
+
+    if (expanded) resetTilt()
+
+    const scrollFrame = window.requestAnimationFrame(() => {
+      const node = slotRef.current
+      if (node) onScrollToCard(item.id, node, expanded)
+    })
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
@@ -73,45 +81,13 @@ function PublicationCard({
       window.requestAnimationFrame(() => toggleRef.current?.focus({ preventScroll: true }))
     }
 
-    document.addEventListener('keydown', handleKeyDown)
+    if (expanded) document.addEventListener('keydown', handleKeyDown)
 
     return () => {
       window.cancelAnimationFrame(scrollFrame)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [expanded, item.id, onToggle, reduceMotion, resetTilt, scrollToCardStart])
-
-  useEffect(() => {
-    const wasExpanded = previousExpandedRef.current
-    previousExpandedRef.current = expanded
-
-    if (expanded) {
-      collapsePendingRef.current = false
-      return
-    }
-
-    if (!wasExpanded) return
-
-    if (reduceMotion) {
-      const scrollFrame = window.requestAnimationFrame(() =>
-        onCollapseComplete(item.id, slotRef.current),
-      )
-      return () => window.cancelAnimationFrame(scrollFrame)
-    }
-
-    collapsePendingRef.current = true
-  }, [expanded, item.id, onCollapseComplete, reduceMotion])
-
-  const handleLayoutAnimationComplete = useCallback(() => {
-    if (expanded) {
-      scrollToCardStart()
-      return
-    }
-
-    if (!collapsePendingRef.current) return
-    collapsePendingRef.current = false
-    onCollapseComplete(item.id, slotRef.current)
-  }, [expanded, item.id, onCollapseComplete, scrollToCardStart])
+  }, [expanded, item.id, onScrollToCard, onToggle, resetTilt])
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (expanded || reduceMotion || event.pointerType === 'touch') return
@@ -126,10 +102,9 @@ function PublicationCard({
     <motion.div
       ref={slotRef}
       className="publication-card-slot"
-      data-size={item.size}
+      data-size={getPublicationSize(item.articles.length)}
       data-expanded={expanded}
       layout={reduceMotion ? false : true}
-      onLayoutAnimationComplete={handleLayoutAnimationComplete}
       animate={{ opacity: subdued ? 0.46 : 1, scale: subdued ? 0.985 : 1 }}
       transition={{
         layout: reduceMotion
@@ -244,42 +219,70 @@ function PublicationCard({
 
 export function Publications({ language }: LanguageProps) {
   const copy = messages[language].publications
+  const visiblePublications = publications.filter((publication) =>
+    !publication.hidden && (language === 'ru' || !publication.hiddenInEnglish),
+  )
   const reduceMotion = useReducedMotion()
   const activePublicationRef = useRef<string | null>(null)
   const collapseTargetRef = useRef<string | null>(null)
+  const scrollAnimationRef = useRef<ReturnType<typeof animate> | null>(null)
   const [activePublicationId, setActivePublicationId] = useState<string | null>(null)
+  const hasVisibleActivePublication = visiblePublications.some(({ id }) => id === activePublicationId)
+
+  const stopScroll = useCallback(() => {
+    scrollAnimationRef.current?.stop()
+    scrollAnimationRef.current = null
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    window.addEventListener('wheel', stopScroll, { passive: true, signal })
+    window.addEventListener('pointerdown', stopScroll, { passive: true, signal })
+    window.addEventListener('keydown', stopScroll, { signal })
+    return () => {
+      controller.abort()
+      stopScroll()
+    }
+  }, [stopScroll])
+
   const handleToggle = useCallback((id: string) => {
     const nextId = activePublicationRef.current === id ? null : id
 
+    stopScroll()
     collapseTargetRef.current = nextId === null ? id : null
     activePublicationRef.current = nextId
     setActivePublicationId(nextId)
-  }, [])
+  }, [stopScroll])
 
-  const handleCollapseComplete = useCallback(
-    (id: string, node: HTMLDivElement | null) => {
-      if (
-        collapseTargetRef.current !== id ||
-        activePublicationRef.current !== null ||
-        !node?.isConnected
-      ) {
+  const handleScrollToCard = useCallback(
+    (id: string, node: HTMLDivElement, expanded: boolean) => {
+      const targetId = expanded ? activePublicationRef.current : collapseTargetRef.current
+      const grid = node.offsetParent
+      if (targetId !== id || !grid) return
+
+      collapseTargetRef.current = null
+      stopScroll()
+
+      const start = window.scrollY
+      const root = document.documentElement
+      const padding = expanded ? 0 : parseFloat(getComputedStyle(root).scrollPaddingTop) || 0
+      // The slot's layout offset is independent of its expanding or collapsing transform.
+      const target = grid.getBoundingClientRect().top + start + node.offsetTop - padding
+      const end = Math.max(0, Math.min(target, root.scrollHeight - window.innerHeight))
+
+      if (reduceMotion || Math.abs(start - end) < 1) {
+        window.scrollTo({ top: end, behavior: 'instant' })
         return
       }
 
-      window.requestAnimationFrame(() => {
-        if (
-          collapseTargetRef.current !== id ||
-          activePublicationRef.current !== null ||
-          !node.isConnected
-        ) {
-          return
-        }
-
-        node.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
-        collapseTargetRef.current = null
+      scrollAnimationRef.current = animate(start, end, {
+        duration: 0.24,
+        ease: [0.22, 1, 0.36, 1],
+        onUpdate: (top) => window.scrollTo({ top, behavior: 'instant' }),
       })
     },
-    [reduceMotion],
+    [reduceMotion, stopScroll],
   )
 
   return (
@@ -296,25 +299,25 @@ export function Publications({ language }: LanguageProps) {
             eyebrow={copy.eyebrow}
             title={copy.title}
           />
-          {publications.length === 0 ? <p>{copy.empty}</p> : (
+          {visiblePublications.length === 0 ? <p>{copy.empty}</p> : (
             <div className="publications__legend" aria-hidden="true">
               <span>{copy.selectedMedia}</span>
-              <span>{copy.outletCount(publications.length)}</span>
-              {publications.some(({ articles }) => articles.length > 0) && <span>{copy.openHint}</span>}
+              <span>{copy.outletCount(visiblePublications.length)}</span>
+              {visiblePublications.some(({ articles }) => articles.length > 0) && <span>{copy.openHint}</span>}
             </div>
           )}
-          {publications.length > 0 && <LayoutGroup id="publications-grid">
+          {visiblePublications.length > 0 && <LayoutGroup id="publications-grid">
             <div className="publications__grid">
-              {publications.map((publication, index) => (
+              {visiblePublications.map((publication, index) => (
                 <PublicationCard
                   key={publication.id}
                   item={publication}
                   index={index}
                   language={language}
                   expanded={activePublicationId === publication.id}
-                  subdued={Boolean(activePublicationId && activePublicationId !== publication.id)}
+                  subdued={hasVisibleActivePublication && activePublicationId !== publication.id}
                   onToggle={handleToggle}
-                  onCollapseComplete={handleCollapseComplete}
+                  onScrollToCard={handleScrollToCard}
                 />
               ))}
             </div>

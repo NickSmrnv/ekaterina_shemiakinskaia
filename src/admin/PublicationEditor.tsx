@@ -152,7 +152,6 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
       shortName: '',
       logoSrc: null,
       logoShape: 'mark',
-      size: 'compact',
       accent: 'paper',
       hidden: false,
       articles: [],

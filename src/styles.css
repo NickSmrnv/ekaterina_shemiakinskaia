@@ -613,34 +613,41 @@ svg {
 }
 
 .publications__grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 14px;
+  --publication-gap: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--publication-gap);
   perspective: 1600px;
 }
 
 .publication-card-slot {
+  flex: var(--card-grow, 1) 1 var(--card-basis, 100%);
   height: 410px;
   min-width: 0;
   min-height: 0;
   transform-origin: center;
 }
 
-.publication-card-slot[data-size='wide'] {
-  grid-column: span 7;
+.publication-card-slot[data-size='small'] {
+  --card-basis: max(220px, 19%);
 }
 
-.publication-card-slot[data-size='compact'] {
-  grid-column: span 5;
+.publication-card-slot[data-size='medium'] {
+  --card-basis: max(250px, 26%);
+  --card-grow: 1.5;
+}
+
+.publication-card-slot[data-size='large'] {
+  --card-basis: 51%;
+  --card-grow: 2.5;
 }
 
 .publication-card-slot[data-expanded='true'] {
   z-index: 20;
-  grid-column: 1 / -1;
-  width: 100vw;
+  flex: 0 0 100vw;
   height: auto;
   min-height: 100svh;
-  margin-left: calc(50% - 50vw);
+  margin-inline: calc(50% - 50vw);
 }
 
 .publication-card {
@@ -776,6 +783,7 @@ svg {
 .publication-card__logo {
   display: grid;
   width: 82px;
+  min-width: 0;
   aspect-ratio: 1;
   place-items: center;
   overflow: hidden;
@@ -825,6 +833,7 @@ svg {
   font-size: clamp(2rem, 3.4vw, 3.65rem);
   font-weight: 400;
   font-style: italic;
+  overflow-wrap: anywhere;
   line-height: 0.96;
   letter-spacing: -0.045em;
   transition: font-size 520ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1885,26 +1894,9 @@ button.contact-link[data-copied='true'] {
     width: min(100%, 420px);
   }
 
-  .publications__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .publication-card-slot,
-  .publication-card-slot[data-size] {
-    grid-column: span 1;
+  .publication-card-slot {
+    flex: 1 1 calc((100% - var(--publication-gap)) / 2);
     height: 420px;
-    min-height: 0;
-  }
-
-  .publication-card-slot[data-expanded='true'] {
-    grid-column: 1 / -1;
-  }
-
-  .publication-card-slot[data-expanded='true'] {
-    width: 100vw;
-    height: auto;
-    min-height: 100svh;
-    margin-left: calc(50% - 50vw);
   }
 
   .publication-card__expanded {
@@ -2190,23 +2182,9 @@ button.contact-link[data-copied='true'] {
     margin-top: 54px;
   }
 
-  .publications__grid {
-    grid-template-columns: 1fr;
-  }
-
-  .publication-card-slot,
-  .publication-card-slot[data-size] {
-    grid-column: 1;
+  .publication-card-slot {
+    flex-basis: 100%;
     height: 390px;
-    min-height: 0;
-  }
-
-  .publication-card-slot[data-expanded='true'] {
-    grid-column: 1;
-    width: 100vw;
-    height: auto;
-    min-height: 100svh;
-    margin-left: calc(50% - 50vw);
   }
 
   .publication-card {
@@ -2249,7 +2227,6 @@ button.contact-link[data-copied='true'] {
 
   .publication-card[data-expanded='true'] .publication-card__body h3 {
     font-size: clamp(3.1rem, 15vw, 5rem);
-    overflow-wrap: anywhere;
   }
 
   .publication-card__toggle {
