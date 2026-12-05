@@ -36,16 +36,20 @@ export function ArticleDisplayControl({ label, value, onChange }: ArticleDisplay
           onClick={() => setOpen((current) => !current)}>
           <span id={`${id}-value`}>{displayLabels[value]}</span>
         </button>
-        <div className="admin-picker-options" id={`${id}-options`} role="group" aria-labelledby={`${id}-label`} hidden={!open}>
-          {articleDisplayModes.map((mode) => (
-            <button type="button" className="admin-picker-option" key={mode} aria-pressed={mode === value}
-              onClick={() => {
-                if (mode !== value) onChange(mode)
-                closeOptions()
-              }}>
-              {displayLabels[mode]}
-            </button>
-          ))}
+        <div className="admin-disclosure" id={`${id}-options`} data-open={open} inert={!open}>
+          <div className="admin-disclosure-clip">
+            <div className="admin-picker-options" role="group" aria-labelledby={`${id}-label`}>
+              {articleDisplayModes.map((mode) => (
+                <button type="button" className="admin-picker-option" key={mode} aria-pressed={mode === value}
+                  onClick={() => {
+                    if (mode !== value) onChange(mode)
+                    closeOptions()
+                  }}>
+                  {displayLabels[mode]}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>

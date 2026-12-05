@@ -36,7 +36,7 @@ function adminSecurityPolicy(): Plugin {
         tag: 'meta',
         attrs: {
           'http-equiv': 'Content-Security-Policy',
-          content: "default-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'",
+          content: "default-src 'self'; img-src 'self' blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'",
         },
         injectTo: 'head-prepend',
       }]

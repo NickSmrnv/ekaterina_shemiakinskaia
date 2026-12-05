@@ -7,9 +7,10 @@ import {
   useMotionValue,
   useReducedMotion,
   useSpring,
+  type MotionStyle,
 } from 'framer-motion'
 import publicationContent from '../data/publications.json'
-import { getArticleDisplay, isPublicationVisible, type Publication } from '../data/publication-content'
+import { getArticleDisplay, getPublicationLogoUrl, isPublicationVisible, type Publication } from '../data/publication-content'
 import { messages } from '../data/interface'
 import type { Language, LanguageProps } from '../language'
 import { ArrowUpRight } from './icons'
@@ -72,6 +73,12 @@ function PublicationCard({
   const panelId = `${item.id}-articles`
   const titleId = `${item.id}-title`
   const toggleLabelId = `${item.id}-toggle-label`
+  const cardStyle: MotionStyle & { '--accent'?: string } = {
+    '--accent': item.accentColor,
+    rotateX,
+    rotateY,
+    transformPerspective: 1200,
+  }
 
   const resetTilt = useCallback(() => {
     rawRotateX.set(0)
@@ -132,12 +139,12 @@ function PublicationCard({
     >
       <motion.article
         className="publication-card"
-        data-accent={item.accent}
+        data-accent={item.accentColor ? 'custom' : item.accent}
         data-expanded={expanded}
         onPointerMove={handlePointerMove}
         onPointerLeave={resetTilt}
         onBlur={resetTilt}
-        style={{ rotateX, rotateY, transformPerspective: 1200 }}
+        style={cardStyle}
         initial={reduceMotion ? false : { opacity: 0, y: 72, rotateZ: index % 2 ? 1.2 : -1.2 }}
         whileInView={{ opacity: 1, y: 0, rotateZ: 0 }}
         viewport={{ once: true, amount: 0.18 }}
@@ -171,7 +178,7 @@ function PublicationCard({
           <span className="publication-card__index">{String(index + 1).padStart(2, '0')}</span>
           <span className="publication-card__logo" data-shape={item.logoShape} aria-hidden="true">
             {item.logoSrc
-              ? <img src={`${import.meta.env.BASE_URL}${item.logoSrc}`} alt="" />
+              ? <img src={getPublicationLogoUrl(item.logoSrc)} alt="" />
               : <span className="publication-card__initials">{initials}</span>}
           </span>
         </motion.div>

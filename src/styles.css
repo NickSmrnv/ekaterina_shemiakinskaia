@@ -938,6 +938,11 @@ svg {
   background: var(--ink);
 }
 
+.publication-card[data-accent='custom'] .publication-card__toggle:hover .publication-card__toggle-content,
+.publication-card[data-accent='custom'] .publication-card__toggle:focus-visible .publication-card__toggle-content {
+  background: color-mix(in srgb, var(--accent) 25%, var(--paper));
+}
+
 .publication-card[data-expanded='true'] .publication-card__toggle {
   position: sticky;
   inset: auto;

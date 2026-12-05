@@ -3,9 +3,20 @@ import type { Accent } from './portfolio'
 
 export const publicationsFile = 'src/data/publications.json'
 
-const accents: readonly Accent[] = [
-  'blue', 'coral', 'acid', 'mint', 'lilac', 'paper', 'sky', 'peach', 'rose', 'amber',
-]
+export const publicationAccents = {
+  blue: { label: 'Синий', color: '#2659f4' },
+  coral: { label: 'Коралловый', color: '#ff765f' },
+  acid: { label: 'Лайм', color: '#c8f04b' },
+  mint: { label: 'Мятный', color: '#b9e5d2' },
+  lilac: { label: 'Сиреневый', color: '#c9b8ff' },
+  paper: { label: 'Бумажный', color: '#f5f4ee' },
+  sky: { label: 'Голубой', color: '#9fc5ff' },
+  peach: { label: 'Персиковый', color: '#ffc59d' },
+  rose: { label: 'Розовый', color: '#f5b8d0' },
+  amber: { label: 'Янтарный', color: '#f2c969' },
+} satisfies Record<Accent, { label: string; color: string }>
+
+export const maxPublicationLogoLength = 64_000
 
 export const articleDisplayModes = ['show', 'title', 'hidden'] as const
 export type ArticleDisplay = typeof articleDisplayModes[number]
@@ -24,6 +35,7 @@ export interface Publication {
   logoSrc: string | null
   logoShape: 'mark' | 'wordmark'
   accent: Accent
+  accentColor?: string
   hidden: boolean
   hiddenInRussian?: boolean
   hiddenInEnglish?: boolean
@@ -41,6 +53,17 @@ export function getArticleDisplay(article: Article, language: Language): Article
 
 export function isArticleUrl(value: string) {
   return /^https?:\/\//i.test(value) && URL.canParse(value)
+}
+
+export function getPublicationLogoUrl(source: string) {
+  return source.startsWith('data:') ? source : `${import.meta.env.BASE_URL}${source}`
+}
+
+function isPublicationLogo(value: unknown) {
+  return typeof value === 'string' && (
+    /^media-logos\/[\w.-]+\.(?:svg|png|jpe?g|webp)$/i.test(value) ||
+    (value.length <= maxPublicationLogoLength && /^data:image\/(?:webp|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value))
+  )
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -74,10 +97,10 @@ function isArticle(value: unknown): value is Article {
 function isPublication(value: unknown): value is Publication {
   return isRecord(value) && isId(value.id) && isLocalizedText(value.outlet) &&
     typeof value.shortName === 'string' &&
-    (value.logoSrc === null ||
-      (typeof value.logoSrc === 'string' && /^media-logos\/[\w.-]+\.(?:svg|png|jpe?g|webp)$/i.test(value.logoSrc))) &&
+    (value.logoSrc === null || isPublicationLogo(value.logoSrc)) &&
     (value.logoShape === 'mark' || value.logoShape === 'wordmark') &&
-    accents.some((accent) => accent === value.accent) &&
+    typeof value.accent === 'string' && Object.hasOwn(publicationAccents, value.accent) &&
+    (value.accentColor === undefined || (typeof value.accentColor === 'string' && /^#[\da-f]{6}$/i.test(value.accentColor))) &&
     typeof value.hidden === 'boolean' &&
     (value.hiddenInRussian === undefined || typeof value.hiddenInRussian === 'boolean') &&
     (value.hiddenInEnglish === undefined || typeof value.hiddenInEnglish === 'boolean') &&

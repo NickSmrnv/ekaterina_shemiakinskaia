@@ -9,8 +9,10 @@ import {
 } from '../data/publication-content'
 import type { Language, LocalizedText } from '../language'
 import { ArticleDisplayControl } from './ArticleDisplayControl'
+import { CardAppearance } from './CardAppearance'
 import { DeleteConfirmation } from './DeleteConfirmation'
-import { deploymentUrl, loadPublications, publish, type Snapshot } from './github'
+import { deploymentUrl, publish, type Snapshot } from './github'
+import { preparePublicationLogo } from './publication-logo'
 
 interface PublicationEditorProps {
   initialSnapshot: Snapshot
@@ -96,20 +98,30 @@ interface InvalidField {
   publicationId: string
   articleId?: string
   fieldId: string
-  message: string
+  message?: string
 }
 
-function findInvalidField(publications: Publication[]): InvalidField | undefined {
+function getArticleUrlError(value: string | null, savedUrl?: string | null) {
+  const url = value?.trim()
+  if (!url || (url === savedUrl && isArticleUrl(url))) return ''
+  if (/^https:\/\/[^/\\\s]/i.test(url) && !/\s/.test(url) && isArticleUrl(url)) return ''
+  return 'Введите полный адрес, начиная с https://.'
+}
+
+function findInvalidField(publications: Publication[], savedPublications: Publication[]): InvalidField | undefined {
   for (const { id, outlet, articles } of publications) {
     if (!outlet.ru.trim()) {
       return { publicationId: id, fieldId: `${id}-name`, message: 'Укажите название карточки на русском.' }
     }
+    const savedArticles = savedPublications.find((card) => card.id === id)?.articles
     for (const article of articles) {
       if (!article.title.ru.trim()) {
         return { publicationId: id, articleId: article.id, fieldId: `${article.id}-title`, message: 'Укажите заголовок статьи на русском.' }
       }
-      if (article.url?.trim() && !isArticleUrl(article.url.trim())) {
-        return { publicationId: id, articleId: article.id, fieldId: `${article.id}-url`, message: 'Укажите полный адрес статьи с https:// или http://.' }
+      const savedUrl = savedArticles?.find(({ id }) => id === article.id)?.url
+      const urlError = getArticleUrlError(article.url, savedUrl)
+      if (urlError) {
+        return { publicationId: id, articleId: article.id, fieldId: `${article.id}-url` }
       }
     }
   }
@@ -137,12 +149,15 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
   const [selectedId, setSelectedId] = useState<string | undefined>(draft[0]?.id)
   const [openArticleId, setOpenArticleId] = useState<string>()
   const [deletion, setDeletion] = useState<Deletion>()
-  const [operation, setOperation] = useState<'publishing' | 'loading'>()
-  const [status, setStatus] = useState<'published' | 'loaded'>()
+  const [publishing, setPublishing] = useState(false)
+  const [published, setPublished] = useState(false)
+  const [pendingLogoId, setPendingLogoId] = useState<string>()
+  const [logoError, setLogoError] = useState<{ id: string; message: string }>()
   const [error, setError] = useState('')
   const dirty = JSON.stringify(draft) !== JSON.stringify(latest.publications)
   const selectedIndex = draft.findIndex(({ id }) => id === selectedId)
   const selected = draft[selectedIndex]
+  const savedArticles = latest.publications.find(({ id }) => id === selectedId)?.articles
 
   useEffect(() => {
     if (!dirty) return
@@ -153,7 +168,7 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
 
   function edit(update: (current: Publication[]) => Publication[]) {
     setDraft(update)
-    setStatus(undefined)
+    setPublished(false)
     setError('')
   }
 
@@ -164,6 +179,22 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
 
   function updateCard(update: (card: Publication) => Publication) {
     edit((cards) => cards.map((card) => card.id === selectedId ? update(card) : card))
+  }
+
+  async function uploadLogo(file: File) {
+    if (!selected || pendingLogoId || publishing) return
+
+    const { id } = selected
+    setPendingLogoId(id)
+    setLogoError(undefined)
+    try {
+      const logo = await preparePublicationLogo(file)
+      updateCard((card) => ({ ...card, ...logo }))
+    } catch (error) {
+      setLogoError({ id, message: error instanceof Error ? error.message : 'Не удалось обработать логотип.' })
+    } finally {
+      setPendingLogoId(undefined)
+    }
   }
 
   function updateArticles(update: (articles: Article[]) => Article[]) {
@@ -221,28 +252,28 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
   }
 
   async function handlePublish() {
-    if (operation || !dirty) return
-    const invalid = findInvalidField(draft)
+    if (publishing || pendingLogoId || !dirty) return
+    const invalid = findInvalidField(draft, latest.publications)
     if (invalid) {
       setSelectedId(invalid.publicationId)
       setOpenArticleId(invalid.articleId)
-      setError(invalid.message)
+      setError(invalid.message ?? '')
       focusField(invalid.fieldId)
       return
     }
 
-    setOperation('publishing')
+    setPublishing(true)
     setError('')
-    setStatus(undefined)
+    setPublished(false)
     try {
       const saved = await publish(token, latest.sha, cleanDraft(draft))
       setDraft(saved.publications)
       setLatest(saved)
-      setStatus('published')
+      setPublished(true)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Не удалось опубликовать изменения.')
     } finally {
-      setOperation(undefined)
+      setPublishing(false)
     }
   }
 
@@ -250,50 +281,28 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
     return !dirty || window.confirm('Сбросить неопубликованные изменения?')
   }
 
-  async function handleReload() {
-    if (operation || !allowDiscard()) return
-    setOperation('loading')
-    setError('')
-    setStatus(undefined)
-    try {
-      const snapshot = await loadPublications(token)
-      setLatest(snapshot)
-      setDraft(snapshot.publications)
-      select(snapshot.publications.find(({ id }) => id === selectedId)?.id ?? snapshot.publications[0]?.id)
-      setStatus('loaded')
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Не удалось загрузить актуальную версию.')
-    } finally {
-      setOperation(undefined)
-    }
-  }
-
   return (
     <div className="admin-editor">
       <div className="admin-toolbar admin-surface">
         <div className="admin-toolbar-copy">
           <p role="status">
-            {status === 'published' ? <>Изменения сохранены в GitHub. <a href={deploymentUrl} target="_blank" rel="noreferrer">Статус деплоя ↗</a></>
-              : status === 'loaded' ? 'Загружена актуальная версия.'
+            {published ? <>Изменения сохранены в GitHub. <a href={deploymentUrl} target="_blank" rel="noreferrer">Статус деплоя ↗</a></>
               : dirty ? 'Есть неопубликованные изменения.' : 'Все изменения сохранены.'}
           </p>
           {error && <p className="admin-error" role="alert">{error}</p>}
         </div>
         <div className="admin-actions">
-          <button type="button" className="admin-button" disabled={Boolean(operation)} onClick={handleReload}>
-            {operation === 'loading' ? 'Загрузка…' : 'Обновить с GitHub'}
-          </button>
-          <button type="button" className="admin-button" disabled={Boolean(operation)} onClick={() => {
+          <button type="button" className="admin-button" disabled={publishing || Boolean(pendingLogoId)} onClick={() => {
             if (allowDiscard()) onSignOut()
           }}>Выйти</button>
           <button type="button" className="admin-button admin-button--primary"
-            disabled={!dirty || Boolean(operation)} onClick={handlePublish}>
-            {operation === 'publishing' ? 'Сохранение…' : 'Опубликовать'}
+            disabled={!dirty || publishing || Boolean(pendingLogoId)} onClick={handlePublish}>
+            {publishing ? 'Сохранение…' : 'Опубликовать'}
           </button>
         </div>
       </div>
 
-      <fieldset className="admin-workspace" disabled={Boolean(operation)} aria-label="Редактор публикаций">
+      <fieldset className="admin-workspace" disabled={publishing} aria-label="Редактор публикаций">
         <section className="admin-surface admin-cards" aria-labelledby="cards-heading">
           <div className="admin-section-heading">
             <h2 id="cards-heading">Карточки</h2>
@@ -345,6 +354,13 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
 
             <TextFields id={`${selected.id}-name`} label="Название" value={selected.outlet}
               onChange={(outlet) => updateCard((card) => ({ ...card, outlet }))} />
+            <CardAppearance card={selected} busy={Boolean(pendingLogoId)}
+              logoError={logoError?.id === selected.id ? logoError.message : undefined}
+              onChange={(changes) => {
+                if ('logoSrc' in changes) setLogoError(undefined)
+                updateCard((card) => ({ ...card, ...changes }))
+              }}
+              onUpload={uploadLogo} />
             <div className="admin-card-settings">
               <fieldset className="admin-visibility-fields">
                 <legend>Показывать карточку на сайте</legend>
@@ -378,6 +394,9 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
                 {selected.articles.map((article, index, articles) => {
                   const open = article.id === openArticleId
                   const panelId = `${article.id}-fields`
+                  const urlErrorId = `${article.id}-url-error`
+                  const savedUrl = savedArticles?.find(({ id }) => id === article.id)?.url
+                  const urlError = getArticleUrlError(article.url, savedUrl)
                   return (
                     <li key={article.id} className="admin-article">
                       <div className="admin-article-heading">
@@ -391,37 +410,45 @@ export function PublicationEditor({ initialSnapshot, token, onSignOut }: Publica
                         <OrderButtons label={`Статью ${index + 1}`} index={index} length={articles.length}
                           onMove={(step) => updateArticles((items) => move(items, index, step))} />
                       </div>
-                      <div className="admin-article-form" id={panelId} hidden={!open}>
-                        <TextFields id={`${article.id}-title`} label="Заголовок" value={article.title} multiline
-                          onChange={(title) => updateArticle(article.id, { title })} />
-                        <label className="admin-field">
-                          Ссылка на статью <small>необязательно</small>
-                          <input id={`${article.id}-url`} type="url" inputMode="url" placeholder="https://"
-                            value={article.url ?? ''} onChange={(event) => updateArticle(article.id, { url: event.target.value })} />
-                        </label>
-                        <fieldset className="admin-visibility-fields">
-                          <legend>Показ статьи на сайте</legend>
-                          <div className="admin-fields">
-                            {open && siteVersions.map(({ language, label }) => (
-                              <ArticleDisplayControl key={language} label={label}
-                                value={getArticleDisplay(article, language)}
-                                onChange={(mode) => updateArticle(article.id, {
-                                  display: changeArticleDisplay(article, language, mode),
-                                })} />
-                            ))}
+                      <div className="admin-disclosure" id={panelId} data-open={open} inert={!open}>
+                        <div className="admin-disclosure-clip">
+                          <div className="admin-article-form">
+                            <TextFields id={`${article.id}-title`} label="Заголовок" value={article.title} multiline
+                              onChange={(title) => updateArticle(article.id, { title })} />
+                            <div>
+                              <label className="admin-field">
+                                Ссылка на статью <small>необязательно</small>
+                                <input id={`${article.id}-url`} type="url" inputMode="url" placeholder="https://"
+                                  aria-invalid={Boolean(urlError)} aria-describedby={urlError ? urlErrorId : undefined}
+                                  value={article.url ?? ''} onChange={(event) => updateArticle(article.id, { url: event.target.value })} />
+                              </label>
+                              {urlError && <p className="admin-field-error" id={urlErrorId} role="alert">{urlError}</p>}
+                            </div>
+                            <fieldset className="admin-visibility-fields">
+                              <legend>Показ статьи на сайте</legend>
+                              <div className="admin-fields">
+                                {siteVersions.map(({ language, label }) => (
+                                  <ArticleDisplayControl key={language} label={label}
+                                    value={getArticleDisplay(article, language)}
+                                    onChange={(mode) => updateArticle(article.id, {
+                                      display: changeArticleDisplay(article, language, mode),
+                                    })} />
+                                ))}
+                              </div>
+                            </fieldset>
+                            <div className="admin-actions">
+                              {article.url && <button type="button" className="admin-button"
+                                onClick={() => {
+                                  updateArticle(article.id, { url: null })
+                                  focusField(`${article.id}-url`)
+                                }}>Убрать ссылку</button>}
+                              <button type="button" className="admin-button admin-button--danger"
+                                onClick={(event) => {
+                                  event.currentTarget.focus()
+                                  setDeletion({ kind: 'article', id: article.id, name: article.title.ru.trim() || 'Новая статья' })
+                                }}>Удалить статью</button>
+                            </div>
                           </div>
-                        </fieldset>
-                        <div className="admin-actions">
-                          {article.url && <button type="button" className="admin-button"
-                            onClick={() => {
-                              updateArticle(article.id, { url: null })
-                              focusField(`${article.id}-url`)
-                            }}>Убрать ссылку</button>}
-                          <button type="button" className="admin-button admin-button--danger"
-                            onClick={(event) => {
-                              event.currentTarget.focus()
-                              setDeletion({ kind: 'article', id: article.id, name: article.title.ru.trim() || 'Новая статья' })
-                            }}>Удалить статью</button>
                         </div>
                       </div>
                     </li>
