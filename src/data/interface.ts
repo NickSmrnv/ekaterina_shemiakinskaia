@@ -21,7 +21,7 @@ export const messages = {
       expandLabel: 'Открыть список публикаций',
       collapseLabel: 'Свернуть список публикаций',
       articleList: (outlet: string) => `Материалы в издании ${outlet}`,
-      articlePending: 'Ссылка на материал скоро появится',
+      empty: 'Публикации скоро появятся.',
       topics: ['наука', 'здоровье', 'технологии', 'сообщество'],
     },
     conference: {
@@ -65,7 +65,7 @@ export const messages = {
       expandLabel: 'Show articles',
       collapseLabel: 'Hide articles',
       articleList: (outlet: string) => `Articles from ${outlet}`,
-      articlePending: 'Article link coming soon',
+      empty: 'Publications will appear here soon.',
       topics: ['science', 'health', 'technology', 'community'],
     },
     conference: {

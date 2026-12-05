@@ -7,11 +7,14 @@ import {
   useReducedMotion,
   useSpring,
 } from 'framer-motion'
-import { publications, type Publication } from '../data/portfolio'
+import publicationContent from '../data/publications.json'
+import type { Publication } from '../data/publication-content'
 import { messages } from '../data/interface'
 import type { LanguageProps } from '../language'
 import { ArrowUpRight } from './icons'
 import { SectionHeading } from './SectionHeading'
+
+const publications = publicationContent as Publication[]
 
 interface PublicationCardProps extends LanguageProps {
   item: Publication
@@ -32,7 +35,9 @@ function PublicationCard({
   onCollapseComplete,
 }: PublicationCardProps) {
   const copy = messages[language].publications
-  const outlet = item.outlet[language]
+  const outlet = item.outlet[language] || item.outlet.ru
+  const initials = item.shortName || outlet.trim().split(/\s+/).slice(0, 3)
+    .map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(language)
   const reduceMotion = useReducedMotion()
   const slotRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -147,23 +152,25 @@ function PublicationCard({
         viewport={{ once: true, amount: 0.18 }}
         transition={{ duration: 0.75, delay: (index % 3) * 0.08, ease: [0.22, 1, 0.36, 1] }}
       >
-        <button
-          ref={toggleRef}
-          type="button"
-          className="publication-card__toggle"
-          aria-expanded={expanded}
-          aria-controls={panelId}
-          aria-labelledby={`${titleId} ${toggleLabelId}`}
-          onClick={() => onToggle(item.id)}
-        >
-          <span id={toggleLabelId} className="sr-only">
-            {expanded ? copy.collapseLabel : copy.expandLabel}
-          </span>
-          <span className="publication-card__toggle-content" aria-hidden="true">
-            {expanded ? copy.collapse : copy.expand}
-            <span>{expanded ? '×' : '+'}</span>
-          </span>
-        </button>
+        {item.articles.length > 0 && (
+          <button
+            ref={toggleRef}
+            type="button"
+            className="publication-card__toggle"
+            aria-expanded={expanded}
+            aria-controls={expanded ? panelId : undefined}
+            aria-labelledby={`${titleId} ${toggleLabelId}`}
+            onClick={() => onToggle(item.id)}
+          >
+            <span id={toggleLabelId} className="sr-only">
+              {expanded ? copy.collapseLabel : copy.expandLabel}
+            </span>
+            <span className="publication-card__toggle-content" aria-hidden="true">
+              {expanded ? copy.collapse : copy.expand}
+              <span>{expanded ? '×' : '+'}</span>
+            </span>
+          </button>
+        )}
 
         <motion.div
           className="publication-card__top"
@@ -172,7 +179,9 @@ function PublicationCard({
         >
           <span className="publication-card__index">{String(index + 1).padStart(2, '0')}</span>
           <span className="publication-card__logo" data-shape={item.logoShape} aria-hidden="true">
-            <img src={`${import.meta.env.BASE_URL}${item.logoSrc}`} alt="" />
+            {item.logoSrc
+              ? <img src={`${import.meta.env.BASE_URL}${item.logoSrc}`} alt="" />
+              : <span className="publication-card__initials">{initials}</span>}
           </span>
         </motion.div>
 
@@ -203,24 +212,27 @@ function PublicationCard({
               transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.1 }}
             >
               <ol className="publication-card__articles" aria-label={copy.articleList(outlet)}>
-                {item.articles.map((article, articleIndex) => (
-                  <li key={article.url ?? article.title.ru}>
-                    {article.url ? (
-                      <a href={article.url} target="_blank" rel="noreferrer noopener">
-                        <span className="publication-card__article-index">
-                          {String(articleIndex + 1).padStart(2, '0')}
-                        </span>
-                        <span>{article.title[language]}</span>
-                        <ArrowUpRight />
-                      </a>
-                    ) : (
-                      <div className="publication-card__pending">
-                        <span>{copy.articlePending}</span>
-                        <span aria-hidden="true">—</span>
-                      </div>
-                    )}
-                  </li>
-                ))}
+                {item.articles.map((article, articleIndex) => {
+                  const content = (
+                    <>
+                      <span className="publication-card__article-index">
+                        {String(articleIndex + 1).padStart(2, '0')}
+                      </span>
+                      <span>{article.title[language] || article.title.ru}</span>
+                    </>
+                  )
+
+                  return (
+                    <li key={article.id}>
+                      {article.url ? (
+                        <a href={article.url} target="_blank" rel="noreferrer noopener">
+                          {content}
+                          <ArrowUpRight />
+                        </a>
+                      ) : <div className="publication-card__article-title">{content}</div>}
+                    </li>
+                  )
+                })}
               </ol>
             </motion.div>
           )}
@@ -284,12 +296,14 @@ export function Publications({ language }: LanguageProps) {
             eyebrow={copy.eyebrow}
             title={copy.title}
           />
-          <div className="publications__legend" aria-hidden="true">
-            <span>{copy.selectedMedia}</span>
-            <span>{copy.outletCount(publications.length)}</span>
-            <span>{copy.openHint}</span>
-          </div>
-          <LayoutGroup id="publications-grid">
+          {publications.length === 0 ? <p>{copy.empty}</p> : (
+            <div className="publications__legend" aria-hidden="true">
+              <span>{copy.selectedMedia}</span>
+              <span>{copy.outletCount(publications.length)}</span>
+              {publications.some(({ articles }) => articles.length > 0) && <span>{copy.openHint}</span>}
+            </div>
+          )}
+          {publications.length > 0 && <LayoutGroup id="publications-grid">
             <div className="publications__grid">
               {publications.map((publication, index) => (
                 <PublicationCard
@@ -304,7 +318,7 @@ export function Publications({ language }: LanguageProps) {
                 />
               ))}
             </div>
-          </LayoutGroup>
+          </LayoutGroup>}
         </div>
       </section>
 

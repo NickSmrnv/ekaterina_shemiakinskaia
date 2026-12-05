@@ -801,6 +801,12 @@ svg {
   object-fit: contain;
 }
 
+.publication-card__initials {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
 .publication-card[data-accent='blue'] .publication-card__logo {
   border-color: rgba(255, 255, 255, 0.35);
 }
@@ -944,7 +950,8 @@ svg {
   border-bottom: 1px solid color-mix(in srgb, currentColor, transparent 55%);
 }
 
-.publication-card__articles a {
+.publication-card__articles a,
+.publication-card__article-title {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) 24px;
   align-items: center;
@@ -976,20 +983,6 @@ svg {
 
 .publication-card__articles a:hover svg {
   transform: translate(4px, -4px);
-}
-
-.publication-card__pending {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 74px;
-  padding: 18px 0;
-  font-family: monospace;
-  font-size: 0.59rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  opacity: 0.64;
 }
 
 .conference {
@@ -2269,7 +2262,8 @@ button.contact-link[data-copied='true'] {
     font-size: 0.5rem;
   }
 
-  .publication-card__articles a {
+  .publication-card__articles a,
+  .publication-card__article-title {
     grid-template-columns: 26px minmax(0, 1fr) 20px;
     gap: 12px;
     min-height: 68px;
