@@ -1,8 +1,7 @@
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { useRef } from 'react'
 import { hero } from '../data/portfolio'
-
-const nameLines = ['Екатерина', 'Шемякинская']
+import type { LanguageProps } from '../language'
 
 function ScientificField({ progress }: { progress: ReturnType<typeof useScroll>['scrollYProgress'] }) {
   const reduceMotion = useReducedMotion()
@@ -34,9 +33,11 @@ function ScientificField({ progress }: { progress: ReturnType<typeof useScroll>[
   )
 }
 
-export function Hero() {
+export function Hero({ language }: LanguageProps) {
   const ref = useRef<HTMLElement>(null)
   const reduceMotion = useReducedMotion()
+  const nameLines = hero.nameLines[language]
+  const name = nameLines.join(' ')
   const { scrollY } = useScroll()
   const heroProgress = useTransform(scrollY, (value) => {
     const heroHeight = ref.current?.offsetHeight ?? 1
@@ -65,21 +66,21 @@ export function Hero() {
 
       <motion.div className="hero__content" style={{ opacity: fade }}>
         <motion.div className="hero__kicker" style={{ y: introY }}>
-          <span>{hero.role}</span>
+          <span>{hero.role[language]}</span>
         </motion.div>
 
         <motion.h1
           id="hero-title"
           className="hero__title"
-          aria-label={hero.name}
+          aria-label={name}
           style={{ y: titleY, x: titleX }}
         >
           {nameLines.map((line, lineIndex) => (
-            <span className="hero__title-line" key={line}>
+            <span className="hero__title-line" key={lineIndex} aria-hidden="true">
               {line.split('').map((letter, letterIndex) => (
                 <motion.span
                   className="hero__letter"
-                  key={`${letter}-${letterIndex}`}
+                  key={letterIndex}
                   initial={reduceMotion ? false : { y: '112%', rotate: lineIndex ? 2 : -2 }}
                   animate={{ y: 0, rotate: 0 }}
                   transition={{
@@ -105,7 +106,7 @@ export function Hero() {
           <div className="hero__portrait-frame">
             <img
               src={`${import.meta.env.BASE_URL}hero-portrait.jpg`}
-              alt="Екатерина Шемякинская"
+              alt={name}
               width="720"
               height="720"
               loading="eager"
@@ -121,7 +122,7 @@ export function Hero() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 1.05 }}
         >
-          <p>{hero.intro}</p>
+          <p>{hero.intro[language]}</p>
         </motion.div>
       </motion.div>
     </section>

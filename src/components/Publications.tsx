@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import {
   AnimatePresence,
   LayoutGroup,
@@ -8,10 +8,12 @@ import {
   useSpring,
 } from 'framer-motion'
 import { publications, type Publication } from '../data/portfolio'
+import { messages } from '../data/interface'
+import type { LanguageProps } from '../language'
 import { ArrowUpRight } from './icons'
 import { SectionHeading } from './SectionHeading'
 
-interface PublicationCardProps {
+interface PublicationCardProps extends LanguageProps {
   item: Publication
   index: number
   expanded: boolean
@@ -23,11 +25,14 @@ interface PublicationCardProps {
 function PublicationCard({
   item,
   index,
+  language,
   expanded,
   subdued,
   onToggle,
   onCollapseComplete,
 }: PublicationCardProps) {
+  const copy = messages[language].publications
+  const outlet = item.outlet[language]
   const reduceMotion = useReducedMotion()
   const slotRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -152,10 +157,10 @@ function PublicationCard({
           onClick={() => onToggle(item.id)}
         >
           <span id={toggleLabelId} className="sr-only">
-            {expanded ? 'Свернуть список публикаций' : 'Открыть список публикаций'}
+            {expanded ? copy.collapseLabel : copy.expandLabel}
           </span>
           <span className="publication-card__toggle-content" aria-hidden="true">
-            {expanded ? 'Свернуть' : 'Открыть публикации'}
+            {expanded ? copy.collapse : copy.expand}
             <span>{expanded ? '×' : '+'}</span>
           </span>
         </button>
@@ -177,7 +182,7 @@ function PublicationCard({
           transition={{ layout: { type: 'spring', stiffness: 170, damping: 26 } }}
         >
           <motion.h3 id={titleId} layout={reduceMotion ? false : 'position'}>
-            {item.outlet}
+            {outlet}
           </motion.h3>
         </motion.div>
 
@@ -197,20 +202,20 @@ function PublicationCard({
               }
               transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.1 }}
             >
-              <ol className="publication-card__articles" aria-label={`Материалы в издании ${item.outlet}`}>
+              <ol className="publication-card__articles" aria-label={copy.articleList(outlet)}>
                 {item.articles.map((article, articleIndex) => (
-                  <li key={article.url ?? article.title}>
+                  <li key={article.url ?? article.title.ru}>
                     {article.url ? (
                       <a href={article.url} target="_blank" rel="noreferrer noopener">
                         <span className="publication-card__article-index">
                           {String(articleIndex + 1).padStart(2, '0')}
                         </span>
-                        <span>{article.title}</span>
+                        <span>{article.title[language]}</span>
                         <ArrowUpRight />
                       </a>
                     ) : (
                       <div className="publication-card__pending">
-                        <span>Ссылка на материал скоро появится</span>
+                        <span>{copy.articlePending}</span>
                         <span aria-hidden="true">—</span>
                       </div>
                     )}
@@ -225,7 +230,8 @@ function PublicationCard({
   )
 }
 
-export function Publications() {
+export function Publications({ language }: LanguageProps) {
+  const copy = messages[language].publications
   const reduceMotion = useReducedMotion()
   const activePublicationRef = useRef<string | null>(null)
   const collapseTargetRef = useRef<string | null>(null)
@@ -275,13 +281,13 @@ export function Publications() {
           <SectionHeading
             id="publications-title"
             index="01"
-            eyebrow="Выборка работ"
-            title="Публикации"
+            eyebrow={copy.eyebrow}
+            title={copy.title}
           />
           <div className="publications__legend" aria-hidden="true">
-            <span>selected media</span>
-            <span>{publications.length} outlets</span>
-            <span>open a card</span>
+            <span>{copy.selectedMedia}</span>
+            <span>{copy.outletCount(publications.length)}</span>
+            <span>{copy.openHint}</span>
           </div>
           <LayoutGroup id="publications-grid">
             <div className="publications__grid">
@@ -290,6 +296,7 @@ export function Publications() {
                   key={publication.id}
                   item={publication}
                   index={index}
+                  language={language}
                   expanded={activePublicationId === publication.id}
                   subdued={Boolean(activePublicationId && activePublicationId !== publication.id)}
                   onToggle={handleToggle}
@@ -305,7 +312,11 @@ export function Publications() {
         <div>
           {Array.from({ length: 3 }, (_, index) => (
             <span key={index}>
-              science <b>×</b> health <b>×</b> technology <b>×</b> community <b>×</b>
+              {copy.topics.map((topic) => (
+                <Fragment key={topic}>
+                  {topic} <b>×</b>{' '}
+                </Fragment>
+              ))}
             </span>
           ))}
         </div>

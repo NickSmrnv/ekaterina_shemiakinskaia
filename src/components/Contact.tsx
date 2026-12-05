@@ -1,9 +1,11 @@
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
+import { messages } from '../data/interface'
 import { contact } from '../data/portfolio'
+import type { LanguageProps } from '../language'
 import { ArrowUpRight, Asterisk, CheckIcon, CopyIcon } from './icons'
 
-interface ContactLinkProps {
+interface ContactLinkProps extends LanguageProps {
   label: string
   value: string | null
   kind: 'email' | 'telegram'
@@ -11,13 +13,15 @@ interface ContactLinkProps {
   onCopy?: (value: string) => void
 }
 
-function ContactLink({ label, value, kind, copied = false, onCopy }: ContactLinkProps) {
+function ContactLink({ language, label, value, kind, copied = false, onCopy }: ContactLinkProps) {
+  const copy = messages[language].contact
+
   if (!value) {
     return (
       <span className="contact-link contact-link--pending" aria-disabled="true">
         <span>
           <small>{label}</small>
-          <strong>Контакт скоро появится</strong>
+          <strong>{copy.pending}</strong>
         </span>
         <span aria-hidden="true">—</span>
       </span>
@@ -30,7 +34,7 @@ function ContactLink({ label, value, kind, copied = false, onCopy }: ContactLink
         type="button"
         className="contact-link"
         data-copied={copied}
-        aria-label={`Скопировать email ${value}`}
+        aria-label={copy.copyEmail(value)}
         onClick={() => onCopy?.(value)}
       >
         <span>
@@ -81,10 +85,11 @@ async function copyToClipboard(value: string) {
   if (!copied) throw new Error('Clipboard copy failed')
 }
 
-export function Contact() {
+export function Contact({ language }: LanguageProps) {
   const ref = useRef<HTMLElement>(null)
   const resetTimer = useRef<number | null>(null)
   const reduceMotion = useReducedMotion()
+  const copy = messages[language]
   const [copyStatus, setCopyStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -146,22 +151,23 @@ export function Contact() {
       >
         <div className="contact__meta">
           <span>04</span>
-          <span>Начать разговор</span>
+          <span>{copy.contact.eyebrow}</span>
         </div>
         <div className="contact__main">
           <Asterisk />
-          <h2 id="contact-title">Связаться</h2>
-          <p>{contact.text}</p>
+          <h2 id="contact-title">{copy.getInTouch}</h2>
+          <p>{contact.text[language]}</p>
         </div>
         <div className="contact__links">
           <ContactLink
+            language={language}
             label="Email"
             value={contact.email}
             kind="email"
             copied={copyStatus === 'success'}
             onCopy={handleEmailCopy}
           />
-          <ContactLink label="Telegram" value={contact.telegram} kind="telegram" />
+          <ContactLink language={language} label="Telegram" value={contact.telegram} kind="telegram" />
         </div>
       </motion.div>
 
@@ -176,7 +182,7 @@ export function Contact() {
             exit={{ opacity: 0, x: '-50%', y: 10 }}
             transition={{ duration: reduceMotion ? 0 : 0.24 }}
           >
-            {copyStatus === 'success' ? 'Email скопирован' : 'Не удалось скопировать email'}
+            {copyStatus === 'success' ? copy.contact.copied : copy.contact.copyFailed}
           </motion.div>
         )}
       </AnimatePresence>

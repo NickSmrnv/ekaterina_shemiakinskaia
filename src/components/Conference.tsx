@@ -1,10 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion'
+import { messages } from '../data/interface'
 import { conferenceProject } from '../data/portfolio'
+import type { LanguageProps } from '../language'
 import { ArrowUpRight } from './icons'
 import { SectionHeading } from './SectionHeading'
 
-export function Conference() {
+export function Conference({ language }: LanguageProps) {
   const reduceMotion = useReducedMotion()
+  const copy = messages[language].conference
 
   return (
     <section className="conference" id="conference" aria-labelledby="conference-title">
@@ -12,9 +15,9 @@ export function Conference() {
         <SectionHeading
           id="conference-title"
           index="02"
-          eyebrow="Специальный проект"
+          eyebrow={copy.eyebrow}
           title={conferenceProject.name}
-          intro={conferenceProject.description}
+          intro={conferenceProject.description[language]}
           tone="dark"
         />
 
@@ -33,8 +36,8 @@ export function Conference() {
               rel="noreferrer"
             >
               <span className="conference-case__link-label">
-                <small>Femtech Force Jam</small>
-                <strong>Открыть сайт спецпроекта</strong>
+                <small>{conferenceProject.name}</small>
+                <strong>{copy.open}</strong>
               </span>
               <span className="conference-case__link-icon">
                 <ArrowUpRight />
@@ -44,21 +47,21 @@ export function Conference() {
 
           <div className="conference-production">
             <div className="conference-production__heading">
-              <h3>Что я делала</h3>
+              <h3>{copy.responsibilities}</h3>
             </div>
 
             <ol className="conference-production__flow">
               {conferenceProject.responsibilities.map((item, index) => (
                 <motion.li
-                  key={item.title}
+                  key={item.title.ru}
                   initial={reduceMotion ? false : { opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.45 }}
                   transition={{ duration: 0.5, delay: index * 0.06 }}
                 >
                   <span>{String(index + 1).padStart(2, '0')}</span>
-                  <h4>{item.title}</h4>
-                  <p>{item.description}</p>
+                  <h4>{item.title[language]}</h4>
+                  <p>{item.description[language]}</p>
                 </motion.li>
               ))}
             </ol>

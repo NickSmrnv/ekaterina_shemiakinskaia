@@ -1,10 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion'
+import { messages } from '../data/interface'
 import { expertise } from '../data/portfolio'
+import type { LanguageProps } from '../language'
 import { ArrowUpRight } from './icons'
 import { SectionHeading } from './SectionHeading'
 
-export function Expertise() {
+export function Expertise({ language }: LanguageProps) {
   const reduceMotion = useReducedMotion()
+  const copy = messages[language].expertise
 
   return (
     <section className="expertise" id="expertise" aria-labelledby="expertise-title">
@@ -12,8 +15,8 @@ export function Expertise() {
         <SectionHeading
           id="expertise-title"
           index="05"
-          eyebrow="Направления"
-          title="Темы материалов"
+          eyebrow={copy.eyebrow}
+          title={copy.title}
           tone="dark"
         />
         <motion.div
@@ -42,7 +45,7 @@ export function Expertise() {
                 <span>{item.code}</span>
                 <ArrowUpRight />
               </div>
-              <h3>{item.title}</h3>
+              <h3>{item.title[language]}</h3>
               <div className="expertise-card__orb" aria-hidden="true" />
             </motion.article>
           ))}

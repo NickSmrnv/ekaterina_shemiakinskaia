@@ -1,12 +1,15 @@
 import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion'
 import { useRef } from 'react'
+import { messages } from '../data/interface'
 import { education } from '../data/portfolio'
+import type { LanguageProps } from '../language'
 import { Asterisk } from './icons'
 import { SectionHeading } from './SectionHeading'
 
-export function Education() {
+export function Education({ language }: LanguageProps) {
   const ref = useRef<HTMLElement>(null)
   const reduceMotion = useReducedMotion()
+  const copy = messages[language].education
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start 72%', 'end 70%'],
@@ -18,8 +21,8 @@ export function Education() {
       <SectionHeading
         id="education-title"
         index="03"
-        eyebrow="Бэкграунд"
-        title="Образование"
+        eyebrow={copy.eyebrow}
+        title={copy.title}
       />
 
       <div className="timeline">
@@ -31,7 +34,7 @@ export function Education() {
           <motion.article
             className="timeline__item"
             data-accent={item.accent}
-            key={item.degree}
+            key={item.degree.ru}
             initial={reduceMotion ? false : { opacity: 0, y: 58 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
@@ -41,15 +44,15 @@ export function Education() {
               <Asterisk />
             </div>
             <div className="timeline__meta">
-              <span>{item.level}</span>
+              <span>{item.level[language]}</span>
             </div>
             <div className="timeline__content">
               <time>{item.years}</time>
-              <h3>{item.university}</h3>
-              <p>{item.department}</p>
+              <h3>{item.university[language]}</h3>
+              <p>{item.department[language]}</p>
               <div className="timeline__degree">
-                <span>Направление</span>
-                <strong>{item.degree}</strong>
+                <span>{copy.degree}</span>
+                <strong>{item.degree[language]}</strong>
               </div>
             </div>
           </motion.article>
